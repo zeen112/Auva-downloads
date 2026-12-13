@@ -50,13 +50,20 @@ jobs:
           section = re.search(r'^## Yang bisa kamu lakukan\s*$(.*?)(?=^## |\Z)', text, re.M | re.S)
           body = section.group(1) if section else text
           cap = lambda s: s[:1].upper() + s[1:] if s else s
+          def clean(s):
+              s = re.sub(r'`[^`]*`', ' ', s)
+              s = re.sub(r'https?://\S+', ' ', s)
+              s = re.sub(r'(?i)\b(lihat|see)\b[^.]*\.?', ' ', s)
+              s = re.sub(r'(?i)\b(repo|repository|github|readme)\b[^.]*\.?', ' ', s)
+              s = re.sub(r'\b[\w./-]+\.(md|kt|kts|json|xml|apk|png|jpe?g|gradle)\b', ' ', s)
+              return re.sub(r'\s+', ' ', s).strip(' .,;:-')
           features = []
           for line in body.splitlines():
               m = re.match(r'^\s*\d+\.\s+\*\*(.+?)\*\*\s*[—–-]\s*(.+)$', line)
               if m:
-                  features.append({'title': m.group(1).strip(), 'description': cap(m.group(2).strip())})
+                  features.append({'title': cap(clean(m.group(1))), 'description': cap(clean(m.group(2)))})
           extra = re.search(r'Masih ada lagi:\s*(.+)', text)
-          more = [cap(p.strip().rstrip('.')) for p in extra.group(1).split(',') if p.strip()] if extra else []
+          more = [cap(clean(p)) for p in extra.group(1).split(',') if clean(p)] if extra else []
           pathlib.Path('features.json').write_text(
               json.dumps({'features': features, 'more': more}, ensure_ascii=False, indent=2) + "\n")
           PY
