@@ -27,6 +27,7 @@ jobs:
             exit 0
           fi
           src=zeen112/Auva-hybrid
+          mirror=zeen112/Auva-downloads
           auth="Authorization: Bearer $SRC_TOKEN"
           api="https://api.github.com/repos/$src"
 
@@ -57,8 +58,8 @@ jobs:
           tag="v${version}.${epoch}"
           asset="Auva-${version}.apk"
 
-          if gh release view "$tag" >/dev/null 2>&1 \
-            && gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx "$asset"; then
+          if gh release view "$tag" --repo "$mirror" >/dev/null 2>&1 \
+            && gh release view "$tag" --repo "$mirror" --json assets --jq '.assets[].name' | grep -qx "$asset"; then
             echo "$asset sudah ada di $tag."
             exit 0
           fi
@@ -69,15 +70,15 @@ jobs:
           [ -n "$apk" ] || apk=$(find artifact -name '*.apk' | head -1)
           mv "$apk" "$asset"
 
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "$asset" --clobber
-            gh release edit "$tag" --latest
+          if gh release view "$tag" --repo "$mirror" >/dev/null 2>&1; then
+            gh release upload "$tag" --repo "$mirror" "$asset" --clobber
+            gh release edit "$tag" --repo "$mirror" --latest
           else
-            gh release create "$tag" "$asset" --title "Auva $version" --notes "APK unduhan Auva." --latest
+            gh release create "$tag" --repo "$mirror" "$asset" --title "Auva $version" --notes "APK unduhan Auva." --latest
           fi
 
-          gh release list --limit 20 --json tagName,createdAt \
+          gh release list --repo "$mirror" --limit 20 --json tagName,createdAt \
             --jq 'sort_by(.createdAt) | reverse | .[3:] | .[].tagName' \
             | while read -r old; do
-                [ -n "$old" ] && gh release delete "$old" --yes --cleanup-tag
+                [ -n "$old" ] && gh release delete "$old" --repo "$mirror" --yes --cleanup-tag
               done
