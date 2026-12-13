@@ -3,7 +3,7 @@ name: Mirror APK
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "*/15 * * * *"
 
 permissions:
   contents: write
@@ -16,7 +16,7 @@ jobs:
   mirror:
     runs-on: ubuntu-latest
     steps:
-      - name: Mirror the latest Auva APK
+      - name: Mirror the latest Auva build
         env:
           SRC_TOKEN: ${{ secrets.AUVA_HYBRID_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -26,23 +26,58 @@ jobs:
             echo "AUVA_HYBRID_TOKEN belum diatur; lewati sinkronisasi."
             exit 0
           fi
-          release=$(curl -sS -H "Authorization: Bearer $SRC_TOKEN" -H "Accept: application/vnd.github+json" \
-            https://api.github.com/repos/zeen112/Auva-hybrid/releases/latest)
-          tag=$(printf '%s' "$release" | jq -r '.tag_name // empty')
-          asset_id=$(printf '%s' "$release" | jq -r '[.assets[] | select(.name | endswith(".apk"))][0].id // empty')
-          asset_name=$(printf '%s' "$release" | jq -r '[.assets[] | select(.name | endswith(".apk"))][0].name // empty')
-          if [ -z "$tag" ] || [ -z "$asset_id" ]; then
-            echo "Tidak ada APK rilis di sumber."
+          src=zeen112/Auva-hybrid
+          auth="Authorization: Bearer $SRC_TOKEN"
+          api="https://api.github.com/repos/$src"
+
+          run=$(curl -sS -H "$auth" -H "Accept: application/vnd.github+json" \
+            "$api/actions/workflows/android.yml/runs?status=success&per_page=1")
+          run_id=$(printf '%s' "$run" | jq -r '.workflow_runs[0].id // empty')
+          sha=$(printf '%s' "$run" | jq -r '.workflow_runs[0].head_sha // empty')
+          created=$(printf '%s' "$run" | jq -r '.workflow_runs[0].created_at // empty')
+          if [ -z "$run_id" ]; then
+            echo "Tidak ada build sukses."
             exit 0
           fi
-          if gh release view "$tag" >/dev/null 2>&1; then
-            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx "$asset_name"; then
-              echo "$asset_name sudah ada di $tag."
-              exit 0
-            fi
-          else
-            gh release create "$tag" --title "Auva ${tag#v}" --notes "APK unduhan Auva."
+
+          artifacts=$(curl -sS -H "$auth" -H "Accept: application/vnd.github+json" \
+            "$api/actions/runs/$run_id/artifacts")
+          artifact_id=$(printf '%s' "$artifacts" | jq -r '[.artifacts[] | select(.name == "auva-hybrid-release" and (.expired | not))][0].id // empty')
+          if [ -z "$artifact_id" ]; then
+            echo "Artifact APK tidak ditemukan."
+            exit 0
           fi
-          curl -sSL -H "Authorization: Bearer $SRC_TOKEN" -H "Accept: application/octet-stream" \
-            "https://api.github.com/repos/zeen112/Auva-hybrid/releases/assets/$asset_id" -o "$asset_name"
-          gh release upload "$tag" "$asset_name" --clobber
+
+          version=$(curl -sS -H "$auth" -H "Accept: application/vnd.github+json" \
+            "$api/contents/build.gradle.kts?ref=$sha" | jq -r '.content' | base64 -d \
+            | sed -n 's/.*bitchordVersionName"\] = "\([^"]*\)".*/\1/p' | head -1)
+          [ -n "$version" ] || version="build"
+
+          epoch=$(date -d "$created" +%s)
+          tag="v${version}.${epoch}"
+          asset="Auva-${version}.apk"
+
+          if gh release view "$tag" >/dev/null 2>&1 \
+            && gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx "$asset"; then
+            echo "$asset sudah ada di $tag."
+            exit 0
+          fi
+
+          GH_TOKEN="$SRC_TOKEN" gh api "repos/$src/actions/artifacts/$artifact_id/zip" > artifact.zip
+          unzip -oq artifact.zip -d artifact
+          apk=$(find artifact -name '*-arm64-v8a-release.apk' | head -1)
+          [ -n "$apk" ] || apk=$(find artifact -name '*.apk' | head -1)
+          mv "$apk" "$asset"
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$asset" --clobber
+            gh release edit "$tag" --latest
+          else
+            gh release create "$tag" "$asset" --title "Auva $version" --notes "APK unduhan Auva." --latest
+          fi
+
+          gh release list --limit 20 --json tagName,createdAt \
+            --jq 'sort_by(.createdAt) | reverse | .[3:] | .[].tagName' \
+            | while read -r old; do
+                [ -n "$old" ] && gh release delete "$old" --yes --cleanup-tag
+              done
