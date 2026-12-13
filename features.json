@@ -1,0 +1,76 @@
+{
+  "updated_at": "2026-12-13T15:36:02Z",
+  "features": [
+    {
+      "title": "Lirik yang ikut jalan",
+      "description": "Muncul tepat saat dinyanyikan, baris demi baris, bahkan kata demi kata. Cari ke banyak sumber lirik sekaligus, lalu pilih yang paling cocok. Bisa diterjemahkan."
+    },
+    {
+      "title": "Chord gitar yang pas dengan lagunya",
+      "description": "Chord muncul di atas lirik, tepat di kata saat chord itu dimainkan. Versi mudah, kunci C, atau asli. Transpos dan capo sesukamu, lengkap dengan diagram jari."
+    },
+    {
+      "title": "Dynamic Island di atas aplikasi lain",
+      "description": "Buka aplikasi lain saat musik diputar, Auva tetap ada sebagai pulau kecil di atas layar. Ketuk untuk membuka kartu berisi sampul, progres, tombol putar, dan lirik yang sedang dinyanyikan. 6 preset tampilan, warna bisa diatur."
+    },
+    {
+      "title": "Bagikan lirik sebagai gambar atau video",
+      "description": "Pilih baris favoritmu, jadikan gambar atau video pendek lengkap dengan lagunya. Rasio 1:1, 4:5, 9:16, atau 16:9. Latar kaca, polos, buram, atau gradasi."
+    },
+    {
+      "title": "Bawa playlist dari Spotify",
+      "description": "Tempel tautan playlist atau album Spotify, Auva menyusun playlist yang sama di Pustaka. Hubungkan akun Spotify untuk membawa semua playlist dan lagu yang kamu sukai. Tautan Apple Music juga bisa."
+    },
+    {
+      "title": "Poster lagu yang bisa jadi video",
+      "description": "Pilih sampai lima lagu dan satu foto atau video. Auva memotong latarnya otomatis, jadi kamu berdiri di depan kartu lagu yang melayang. Simpan sebagai video 8–15 detik dengan suara lagu, foto bergerak, atau gambar."
+    },
+    {
+      "title": "Auva Recap",
+      "description": "Menit mendengarkan, lagu dan artis teratas dalam bentuk cerita, dan streak harian yang terus menyala. Lihat `docs/RECAP-AUVA-DNA.md`."
+    },
+    {
+      "title": "Ekualiser yang mudah",
+      "description": "Pilih preset, atau geser Bass, Vokal, dan Treble. Yang suka detail bisa mengatur per frekuensi."
+    },
+    {
+      "title": "Gaya suara",
+      "description": "Normal, Sped Up, Slowed + Reverb, Nightcore, Lo-fi, 8D, dan Concert. Sekali ketuk dari pemutar."
+    },
+    {
+      "title": "Kenali lagu",
+      "description": "Dengar lagu enak di kafe? Ketuk mikrofon, Auva mendengarkan sebentar lalu memberi tahu judulnya."
+    },
+    {
+      "title": "Semua dari satu panel",
+      "description": "Timer tidur, mode ambient, tempo dan nada, mulai radio, sampai buat poster, langsung dari pemutar."
+    },
+    {
+      "title": "20 pilihan ikon",
+      "description": "Ganti ikon Auva di layar utama: Night, Glass, Gold, Neon, Aurora, dan banyak lagi."
+    },
+    {
+      "title": "Unduh untuk offline",
+      "description": "Simpan lagu di HP dan putar tanpa internet. Musik yang sudah ada di HP juga bisa diputar."
+    },
+    {
+      "title": "Terang atau gelap",
+      "description": "Tampilan gelap atau terang, dengan gaya Kaca atau Datar."
+    }
+  ],
+  "more": [
+    "Lirik di layar kunci",
+    "Widget layar utama",
+    "Mode ambient",
+    "Timer tidur dan alarm musik",
+    "Tempo dan nada",
+    "Mode video",
+    "Podcast",
+    "Terjemahan lirik",
+    "Sinkron dengan akun YouTube Music",
+    "Sinkron dengan aplikasi PC lewat kode QR",
+    "Cadangan dan pemulihan",
+    "Impor playlist CSV dan M3U",
+    "Musik di HP"
+  ]
+}

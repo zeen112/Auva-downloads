@@ -41,6 +41,45 @@ jobs:
             exit 0
           fi
 
+          # Keep the website feature list in sync with the app README.
+          curl -sS -H "$auth" -H "Accept: application/vnd.github+json" \
+            "$api/contents/README.md?ref=$sha" | jq -r '.content' | base64 -d > README.md
+          python3 - <<'PY'
+          import json, re, pathlib
+          text = pathlib.Path('README.md').read_text()
+          section = re.search(r'^## Yang bisa kamu lakukan\s*$(.*?)(?=^## |\Z)', text, re.M | re.S)
+          body = section.group(1) if section else text
+          cap = lambda s: s[:1].upper() + s[1:] if s else s
+          features = []
+          for line in body.splitlines():
+              m = re.match(r'^\s*\d+\.\s+\*\*(.+?)\*\*\s*[—–-]\s*(.+)$', line)
+              if m:
+                  features.append({'title': m.group(1).strip(), 'description': cap(m.group(2).strip())})
+          extra = re.search(r'Masih ada lagi:\s*(.+)', text)
+          more = [cap(p.strip().rstrip('.')) for p in extra.group(1).split(',') if p.strip()] if extra else []
+          pathlib.Path('features.json').write_text(
+              json.dumps({'features': features, 'more': more}, ensure_ascii=False, indent=2) + "\n")
+          PY
+          current=$(gh api "repos/$mirror/contents/features.json" -H "Accept: application/vnd.github.raw" 2>/dev/null | jq -S -c '[.features,.more]' 2>/dev/null || true)
+          fresh=$(jq -S -c '[.features,.more]' features.json)
+          if [ "$current" != "$fresh" ]; then
+            python3 - <<'PY'
+          import json, pathlib, datetime
+          p = pathlib.Path('features.json')
+          d = json.loads(p.read_text())
+          d = {'updated_at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), **d}
+          p.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+          PY
+            file_sha=$(gh api "repos/$mirror/contents/features.json" --jq '.sha' 2>/dev/null || true)
+            content=$(base64 -w0 features.json)
+            args=(-f message="Perbarui daftar fitur" -f content="$content")
+            [ -n "$file_sha" ] && args+=(-f sha="$file_sha")
+            gh api -X PUT "repos/$mirror/contents/features.json" "${args[@]}" >/dev/null
+            echo "features.json diperbarui."
+          else
+            echo "features.json tidak berubah."
+          fi
+
           artifacts=$(curl -sS -H "$auth" -H "Accept: application/vnd.github+json" \
             "$api/actions/runs/$run_id/artifacts")
           artifact_id=$(printf '%s' "$artifacts" | jq -r '[.artifacts[] | select(.name == "auva-hybrid-release" and (.expired | not))][0].id // empty')
