@@ -1,0 +1,48 @@
+name: Mirror APK
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror
+  cancel-in-progress: true
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mirror the latest Auva APK
+        env:
+          SRC_TOKEN: ${{ secrets.AUVA_HYBRID_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SRC_TOKEN:-}" ]; then
+            echo "AUVA_HYBRID_TOKEN belum diatur; lewati sinkronisasi."
+            exit 0
+          fi
+          release=$(curl -sS -H "Authorization: Bearer $SRC_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/zeen112/Auva-hybrid/releases/latest)
+          tag=$(printf '%s' "$release" | jq -r '.tag_name // empty')
+          asset_id=$(printf '%s' "$release" | jq -r '[.assets[] | select(.name | endswith(".apk"))][0].id // empty')
+          asset_name=$(printf '%s' "$release" | jq -r '[.assets[] | select(.name | endswith(".apk"))][0].name // empty')
+          if [ -z "$tag" ] || [ -z "$asset_id" ]; then
+            echo "Tidak ada APK rilis di sumber."
+            exit 0
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx "$asset_name"; then
+              echo "$asset_name sudah ada di $tag."
+              exit 0
+            fi
+          else
+            gh release create "$tag" --title "Auva ${tag#v}" --notes "APK unduhan Auva."
+          fi
+          curl -sSL -H "Authorization: Bearer $SRC_TOKEN" -H "Accept: application/octet-stream" \
+            "https://api.github.com/repos/zeen112/Auva-hybrid/releases/assets/$asset_id" -o "$asset_name"
+          gh release upload "$tag" "$asset_name" --clobber
